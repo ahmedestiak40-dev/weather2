@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Weather App</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+transition:1s;
+color:#fff;
+}
+.weather-card{
+width:380px;
+background:rgba(255,255,255,0.15);
+backdrop-filter:blur(20px);
+border-radius:25px;
+padding:30px;
+text-align:center;
+box-shadow:0 20px 50px rgba(0,0,0,0.3);
+animation:fadeIn 1s ease;
+position:relative;
+}
+h1{margin-bottom:20px;font-weight:600}
+.search-box{display:flex;gap:10px;margin-bottom:20px}
+.search-box input{
+flex:1;padding:12px;border-radius:12px;border:none;outline:none;
+}
+.search-box button{
+padding:12px 18px;border:none;border-radius:12px;
+background:#fff;color:#4facfe;font-weight:bold;
+cursor:pointer;transition:0.3s;
+}
+.search-box button:hover{background:#f1f1f1}
+.weather-info img{width:90px}
+.temp{font-size:45px;font-weight:bold;margin-top:10px}
+.city{font-size:22px;margin-top:5px}
+.condition{margin-top:5px;font-size:16px}
+.details{
+margin-top:15px;
+display:flex;
+justify-content:space-between;
+font-size:14px;
+}
+.loading{
+border:4px solid rgba(255,255,255,0.3);
+border-top:4px solid white;
+border-radius:50%;
+width:40px;height:40px;
+animation:spin 1s linear infinite;
+margin:20px auto;
+}
+@keyframes spin{100%{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:400px){
+.weather-card{width:95%}
+}
+</style>
+</head>
+
+<body>
+
+<div class="weather-card">
+<h1>🌦 Weather Pro</h1>
+
+<div class="search-box">
+<input type="text" id="cityInput" placeholder="Enter city name">
+<button onclick="getWeather()">Search</button>
+</div>
+
+<div id="weatherInfo"></div>
+</div>
+
+<script>
+const apiKey="750e2688f49f4d39a44164111261202";
+
+function setDynamicBackground(condition,isDay){
+if(condition.includes("Sunny")||condition.includes("Clear")){
+document.body.style.background=isDay?
+"linear-gradient(135deg,#f6d365,#fda085)":
+"linear-gradient(135deg,#141e30,#243b55)";
+}
+else if(condition.includes("Cloud")){
+document.body.style.background="linear-gradient(135deg,#bdc3c7,#2c3e50)";
+}
+else if(condition.includes("Rain")){
+document.body.style.background="linear-gradient(135deg,#4b79a1,#283e51)";
+}
+else{
+document.body.style.background="linear-gradient(135deg,#4facfe,#00f2fe)";
+}
+}
+
+async function getWeather(cityParam){
+const city=cityParam||document.getElementById("cityInput").value;
+const weatherInfo=document.getElementById("weatherInfo");
+
+if(!city){alert("Enter a city name");return;}
+
+weatherInfo.innerHTML="<div class='loading'></div>";
+
+try{
+const response=await fetch(`https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${city}&aqi=yes`);
+const data=await response.json();
+
+if(data.error){
+weatherInfo.innerHTML="<p>❌ City not found</p>";
+return;
+}
+
+const isDay=data.current.is_day;
+const condition=data.current.condition.text;
+
+setDynamicBackground(condition,isDay);
+
+weatherInfo.innerHTML=`
+<img src="https:${data.current.condition.icon}">
+<div class="temp">${data.current.temp_c}°C</div>
+<div class="city">${data.location.name}, ${data.location.country}</div>
+<div class="condition">${condition}</div>
+<div class="details">
+<div>💧 ${data.current.humidity}%</div>
+<div>🌬 ${data.current.wind_kph} kph</div>
+</div>
+`;
+
+}catch(error){
+weatherInfo.innerHTML="<p>⚠️ Error fetching data</p>";
+}
+}
+
+function detectLocation(){
+if(navigator.geolocation){
+navigator.geolocation.getCurrentPosition(position=>{
+const lat=position.coords.latitude;
+const lon=position.coords.longitude;
+getWeather(`${lat},${lon}`);
+});
+}
+}
+
+window.onload=()=>{
+detectLocation();
+}
+</script>
+
+</body>
+</html>
